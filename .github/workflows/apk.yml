@@ -40,8 +40,8 @@ jobs:
                   flutter-version-file: pubspec.yaml
                   cache: true
 
-            - name: 应用折叠屏分栏补丁
-              run: git apply -v patch/video-split-layout.patch patch/main-nav.patch
+            - name: 应用折叠屏补丁
+              run: git apply -v patch/video-split-layout.patch patch/main-nav.patch patch/home-topbar.patch
 
             - name: 应用上游Android补丁
               shell: pwsh

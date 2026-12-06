@@ -15,7 +15,7 @@ jobs:
         name: arm64 APK
         runs-on: ubuntu-latest
         permissions:
-            contents: read
+            contents: write
 
         steps:
             - name: 代码迁出
@@ -60,3 +60,14 @@ jobs:
                   archive: false
                   name: PiliPlus-arm64-apk
                   path: build/app/outputs/flutter-apk/app-release.apk
+
+            - name: 发布下载直链
+              continue-on-error: true
+              uses: softprops/action-gh-release@v3
+              with:
+                  tag_name: apk-latest
+                  name: PiliPlus 分栏预览版
+                  body: |
+                      折叠屏方屏视频页左右分栏的构建产物（arm64）。
+                      未签名正式证书，安装前请先卸载官方版。
+                  files: build/app/outputs/flutter-apk/app-release.apk

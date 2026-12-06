@@ -1,0 +1,92 @@
+--- a/lib/pages/video/view.dart
++++ b/lib/pages/video/view.dart
+@@ -127,9 +127,15 @@
+   bool get isFullScreen =>
+       videoDetailController.plPlayerController.isFullScreen.value;
+ 
++  // 折叠屏展开、平板竖屏这类“够宽但不一定是横屏”的窗口也走左右分栏
++  bool get _useSplitLayout =>
++      videoDetailController.horizontalScreen &&
++      maxWidth >= 600 &&
++      maxWidth / maxHeight >= 0.8;
++
+   bool get _shouldShowSeasonPanel {
+     if (videoDetailController.isFileSource ||
+-        isPortrait ||
++        (isPortrait && !_useSplitLayout) ||
+         !videoDetailController.plPlayerController.horizontalSeasonPanel) {
+       return false;
+     }
+@@ -894,7 +900,8 @@
+     double width =
+         clampDouble(maxHeight / maxWidth * 1.08, 0.5, 0.7) * maxWidth;
+     if (maxWidth >= 560) {
+-      width = maxWidth - clampDouble(maxWidth - width, 280, 425);
++      // 右栏放评论/播放列表，保证 320dp 以上的可读宽度
++      width = maxWidth - clampDouble(maxWidth * 0.38, 320, 420);
+     }
+     final videoWidth = isFullScreen ? maxWidth : width;
+     final double height = width / Style.aspectRatio16x9;
+@@ -905,8 +912,8 @@
+       return childSplit(Style.aspectRatio16x9);
+     }
+     final introHeight = maxHeight - height - padding.top;
+-    final showIntro =
+-        videoDetailController.isUgc && videoDetailController.showRelatedVideo;
++    // 相关推荐挪到左栏简介下方，右栏只保留评论与播放列表
++    final showIntro = videoDetailController.isFileSource;
+     return Row(
+       crossAxisAlignment: CrossAxisAlignment.start,
+       children: [
+@@ -930,7 +937,7 @@
+                   child: videoIntro(
+                     width: width,
+                     height: introHeight,
+-                    needRelated: false,
++                    needRelated: true,
+                     needCtr: false,
+                   ),
+                 ),
+@@ -949,30 +956,14 @@
+                 children: [
+                   buildTabBar(
+                     introText: '相关视频',
+-                    showIntro: videoDetailController.isFileSource
+-                        ? true
+-                        : showIntro,
++                    showIntro: showIntro,
+                   ),
+                   Expanded(
+                     child: tabBarView(
+                       controller: videoDetailController.tabCtr,
+                       children: [
+                         if (videoDetailController.isFileSource)
+-                          localIntroPanel()
+-                        else if (showIntro)
+-                          KeepAliveWrapper(
+-                            child: CustomScrollView(
+-                              key: const PageStorageKey(CommonIntroController),
+-                              controller:
+-                                  videoDetailController.effectiveIntroScrollCtr,
+-                              slivers: [
+-                                RelatedVideoPanel(
+-                                  key: videoRelatedKey,
+-                                  heroTag: heroTag,
+-                                ),
+-                              ],
+-                            ),
+-                          ),
++                          localIntroPanel(),
+                         if (videoDetailController.showReply) videoReplyPanel(),
+                         if (_shouldShowSeasonPanel) seasonPanel,
+                       ],
+@@ -1269,6 +1260,9 @@
+       child = childWhenDisabledLandscape;
+     } else if (maxWidth / Style.aspectRatio16x9 < 0.4 * maxHeight) {
+       child = childWhenDisabled;
++    } else if (_useSplitLayout) {
++      // 方屏（折叠屏内屏等）复用横屏的左右分栏
++      child = childWhenDisabledLandscape;
+     } else {
+       child = childWhenDisabledAlmostSquare;
+     }

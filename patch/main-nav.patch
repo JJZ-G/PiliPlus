@@ -1,0 +1,13 @@
+--- a/lib/pages/main/view.dart
++++ b/lib/pages/main/view.dart
+@@ -72,7 +72,10 @@
+       }
+     }
+     if (!_mainController.useSideBar) {
+-      _mainController.useBottomNav = MediaQuery.isPortraitOf(context);
++      // 方屏（折叠屏内屏等）宽度够时走左侧栏，不再用底部导航
++      _mainController.useBottomNav =
++          MediaQuery.isPortraitOf(context) &&
++          MediaQuery.sizeOf(context).width < 600;
+     }
+   }

@@ -1,6 +1,6 @@
 --- a/lib/pages/main/view.dart
 +++ b/lib/pages/main/view.dart
-@@ -72,7 +72,10 @@
+@@ -72,6 +72,9 @@
        }
      }
      if (!_mainController.useSideBar) {

@@ -1,13 +1,16 @@
+diff --git a/lib/pages/main/view.dart b/lib/pages/main/view.dart
+index e489f34..57b593c 100644
 --- a/lib/pages/main/view.dart
 +++ b/lib/pages/main/view.dart
-@@ -72,6 +72,9 @@
+@@ -72,7 +72,10 @@ class _MainAppState extends PopScopeState<MainApp>
        }
      }
      if (!_mainController.useSideBar) {
--      _mainController.useBottomNav = MediaQuery.isPortraitOf(context);
-+      // 方屏（折叠屏内屏等）宽度够时走左侧栏，不再用底部导航
-+      _mainController.useBottomNav =
+-      _mainController.isPortrait = MediaQuery.isPortraitOf(context);
++      // 宽屏（折叠屏内屏、平板）即使竖着拿也走侧边栏，不用底部导航
++      _mainController.isPortrait =
 +          MediaQuery.isPortraitOf(context) &&
 +          MediaQuery.sizeOf(context).width < 600;
      }
    }
+ 

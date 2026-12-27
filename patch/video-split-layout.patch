@@ -1,5 +1,5 @@
 diff --git a/lib/pages/video/view.dart b/lib/pages/video/view.dart
-index 7cd47ed..50c9b7c 100644
+index 7cd47ed..d0b66ed 100644
 --- a/lib/pages/video/view.dart
 +++ b/lib/pages/video/view.dart
 @@ -79,7 +79,7 @@ import 'package:PiliPlus/utils/storage.dart';
@@ -11,17 +11,21 @@ index 7cd47ed..50c9b7c 100644
  import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
  import 'package:font_awesome_flutter/font_awesome_flutter.dart';
  import 'package:get/get.dart';
-@@ -103,6 +103,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -103,6 +103,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
    late final VideoReplyController _videoReplyController;
    PlPlayerController? plPlayerController;
  
-+  // 方屏左右分栏时左栏占比（0–1），可拖动中间分割线调整
-+  final _splitRatio = ValueNotifier<double>(0.5);
++  // 方屏左右分栏时左栏占比（0–1），可拖动中间分割线调整，并持久化上次位置
++  final _splitRatio = ValueNotifier<double>(
++    ((GStorage.setting.get('videoSplitRatio') as num?)?.toDouble() ?? 0.5)
++        .clamp(0.25, 0.8)
++        .toDouble(),
++  );
 +
    // intro ctr
    late final CommonIntroController introController;
    late final UgcIntroController ugcIntroController;
-@@ -338,6 +341,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -338,6 +345,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
    @override
    void dispose() {
      _clearOverlay();
@@ -29,7 +33,7 @@ index 7cd47ed..50c9b7c 100644
  
      plPlayerController
        ?..removeStatusLister(playerListener)
-@@ -1209,39 +1213,33 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -1209,39 +1217,33 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
          ? null
          : SimpleAppBar(height: padding.top, brightness: colorScheme.brightness);
  
@@ -83,7 +87,7 @@ index 7cd47ed..50c9b7c 100644
                  if (videoDetailController.showReply) videoReplyPanel(),
                  if (_shouldShowSeasonPanel) seasonPanel,
                ],
-@@ -1250,11 +1248,51 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -1250,11 +1252,57 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
          ),
          padding: padding,
          isPortrait: isPortrait,
@@ -116,6 +120,8 @@ index 7cd47ed..50c9b7c 100644
 +                        0.8,
 +                      ).toDouble();
 +                },
++                onHorizontalDragEnd: (_) => _saveSplitRatio(),
++                onHorizontalDragCancel: _saveSplitRatio,
 +                child: Center(
 +                  child: Container(
 +                    width: 4,
@@ -136,6 +142,10 @@ index 7cd47ed..50c9b7c 100644
 +        ],
 +      );
 +    });
++  }
++
++  void _saveSplitRatio() {
++    GStorage.setting.put('videoSplitRatio', _splitRatio.value);
    }
  
    @override

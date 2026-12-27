@@ -1,8 +1,35 @@
 diff --git a/lib/pages/video/view.dart b/lib/pages/video/view.dart
-index 7cd47ed..3816c72 100644
+index 7cd47ed..d69c07a 100644
 --- a/lib/pages/video/view.dart
 +++ b/lib/pages/video/view.dart
-@@ -1209,8 +1209,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -79,7 +79,7 @@ import 'package:PiliPlus/utils/storage.dart';
+ import 'package:PiliPlus/utils/storage_key.dart';
+ import 'package:PiliPlus/utils/theme_utils.dart';
+ import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
+-import 'package:flutter/foundation.dart' show kDebugMode;
++import 'package:flutter/foundation.dart' show kDebugMode, ValueNotifier;
+ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+ import 'package:get/get.dart';
+@@ -103,6 +103,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+   late final VideoReplyController _videoReplyController;
+   PlPlayerController? plPlayerController;
+ 
++  // 方屏左右分栏时左栏占比（0–1），可拖动中间分割线调整
++  final _splitRatio = ValueNotifier<double>(0.5);
++
+   // intro ctr
+   late final CommonIntroController introController;
+   late final UgcIntroController ugcIntroController;
+@@ -338,6 +341,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+   @override
+   void dispose() {
+     _clearOverlay();
++    _splitRatio.dispose();
+ 
+     plPlayerController
+       ?..removeStatusLister(playerListener)
+@@ -1209,39 +1213,33 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
          ? null
          : SimpleAppBar(height: padding.top, brightness: colorScheme.brightness);
  
@@ -10,10 +37,24 @@ index 7cd47ed..3816c72 100644
 -        videoDetailController.isUgc && videoDetailController.showRelatedVideo;
 +    // 相关推荐挪到左栏简介下方，右栏只保留评论与播放列表
 +    final showIntro = videoDetailController.isFileSource;
++
++    final isSquareSplit =
++        layoutType == .HLH &&
++        maxWidth >= 600 &&
++        maxWidth / maxHeight >= 0.8 &&
++        maxWidth / maxHeight <= 1.2;
  
-     return Obx(
-       () => VideoLayout(
-@@ -1222,26 +1222,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+-    return Obx(
+-      () => VideoLayout(
++    return Obx(() {
++      final isFull = isFullScreen || isPipMode;
++      final layout = VideoLayout(
+         layoutType: layoutType,
+-        appBar: removeAppBar(isFullScreen) ? null : appBar,
++        appBar: removeAppBar(isFull) ? null : appBar,
+         player: videoPlayer(),
+         body: MiniScaffold(
+           key: videoDetailController.childKey,
            body: ScaffoldLayout(
              appBar: buildTabBar(
                introText: '相关视频',
@@ -42,20 +83,157 @@ index 7cd47ed..3816c72 100644
                  if (videoDetailController.showReply) videoReplyPanel(),
                  if (_shouldShowSeasonPanel) seasonPanel,
                ],
-@@ -1252,7 +1239,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -1250,11 +1248,57 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+         ),
+         padding: padding,
          isPortrait: isPortrait,
-         isFullScreen: isFullScreen || isPipMode,
+-        isFullScreen: isFullScreen || isPipMode,
++        isFullScreen: isFull,
          isVertical: videoDetailController.isVertical.value,
 -        intro: videoIntro(needRelated: false, needCtr: false),
+-      ),
+-    );
 +        intro: videoIntro(needRelated: true, needCtr: false),
-       ),
-     );
++        splitRatioListenable: isSquareSplit ? _splitRatio : null,
++      );
++      if (!isSquareSplit || isFull) return layout;
++      return Stack(
++        children: [
++          Positioned.fill(child: layout),
++          ValueListenableBuilder<double>(
++            valueListenable: _splitRatio,
++            builder: (context, ratio, _) => Positioned(
++              left: maxWidth * ratio - 8,
++              top: 0,
++              bottom: 0,
++              width: 16,
++              child: GestureDetector(
++                behavior: HitTestBehavior.opaque,
++                onHorizontalDragUpdate: (details) {
++                  _splitRatio.value =
++                      (_splitRatio.value + details.delta.dx / maxWidth).clamp(
++                        0.25,
++                        0.8,
++                      ).toDouble();
++                },
++                child: Center(
++                  child: Stack(
++                    alignment: Alignment.center,
++                    children: [
++                      Container(
++                        width: 1.5,
++                        height: double.infinity,
++                        color: colorScheme.outlineVariant,
++                      ),
++                      Container(
++                        width: 4,
++                        height: 44,
++                        decoration: BoxDecoration(
++                          color: colorScheme.outline,
++                          borderRadius: BorderRadius.circular(2),
++                        ),
++                      ),
++                    ],
++                  ),
++                ),
++              ),
++            ),
++          ),
++        ],
++      );
++    });
    }
+ 
+   @override
 diff --git a/lib/pages/video/widgets/video_layout.dart b/lib/pages/video/widgets/video_layout.dart
-index e04d5c0..040fd9d 100644
+index e04d5c0..ac75206 100644
 --- a/lib/pages/video/widgets/video_layout.dart
 +++ b/lib/pages/video/widgets/video_layout.dart
-@@ -179,12 +179,20 @@ class _RenderVideoLayout extends RenderBox
+@@ -23,6 +23,7 @@ import 'package:PiliPlus/pages/video/widgets/video_layout_constraints.dart';
+ import 'package:flutter/foundation.dart' show clampDouble;
+ import 'package:flutter/rendering.dart'
+     show BoxHitTestResult, RenderObjectVisitor;
++import 'package:flutter/foundation.dart' show ValueListenable;
+ import 'package:flutter/widgets.dart';
+ 
+ enum _VideoType { appBar, player, body, intro }
+@@ -42,6 +43,7 @@ class VideoLayout
+     required this.isVertical,
+     required this.isPortrait,
+     required this.isFullScreen,
++    this.splitRatioListenable,
+   });
+ 
+   final VideoLayoutType layoutType;
+@@ -56,6 +58,9 @@ class VideoLayout
+   final bool isPortrait;
+   final bool isFullScreen;
+ 
++  /// 方屏左右分栏时左栏所占宽度比例（0–1），可由分割线拖动调整
++  final ValueListenable<double>? splitRatioListenable;
++
+   @override
+   Iterable<_VideoType> get slots => _VideoType.values;
+ 
+@@ -75,6 +80,7 @@ class VideoLayout
+       isVertical: isVertical,
+       isPortrait: isPortrait,
+       isFullScreen: isFullScreen,
++      splitRatioListenable: splitRatioListenable,
+     );
+   }
+ 
+@@ -88,7 +94,8 @@ class VideoLayout
+       ..padding = padding
+       ..isVertical = isVertical
+       ..isPortrait = isPortrait
+-      ..isFullScreen = isFullScreen;
++      ..isFullScreen = isFullScreen
++      ..splitRatioListenable = splitRatioListenable;
+   }
+ }
+ 
+@@ -105,7 +112,38 @@ class _RenderVideoLayout extends RenderBox
+     required this._isVertical,
+     required this._isPortrait,
+     required this._isFullScreen,
+-  });
++    ValueListenable<double>? splitRatioListenable,
++  }) : _splitRatioListenable = splitRatioListenable,
++       _splitRatio = splitRatioListenable?.value ?? 0.5 {
++    _splitRatioListenable?.addListener(_onSplitRatioChanged);
++  }
++
++  ValueListenable<double>? _splitRatioListenable;
++  set splitRatioListenable(ValueListenable<double>? value) {
++    if (_splitRatioListenable == value) return;
++    _splitRatioListenable?.removeListener(_onSplitRatioChanged);
++    _splitRatioListenable = value;
++    value?.addListener(_onSplitRatioChanged);
++    final ratio = value?.value ?? 0.5;
++    if (_splitRatio != ratio) {
++      _splitRatio = ratio;
++      markNeedsLayout();
++    }
++  }
++
++  double _splitRatio;
++  void _onSplitRatioChanged() {
++    final ratio = _splitRatioListenable?.value ?? 0.5;
++    if (_splitRatio == ratio) return;
++    _splitRatio = ratio;
++    markNeedsLayout();
++  }
++
++  @override
++  void dispose() {
++    _splitRatioListenable?.removeListener(_onSplitRatioChanged);
++    super.dispose();
++  }
+ 
+   VideoLayoutType _layoutType;
+   set layoutType(VideoLayoutType value) {
+@@ -179,12 +217,20 @@ class _RenderVideoLayout extends RenderBox
        playerHeight = maxHeight;
        rightWidth = 0.0;
      } else {
@@ -64,12 +242,13 @@ index e04d5c0..040fd9d 100644
 -      rightWidth = maxWidth - playerWidth;
 -      if (maxWidth >= 720) {
 -        rightWidth = clampDouble(rightWidth, 360, 425);
-+      // 折叠屏方屏 / 近方形屏：评论区占半屏，左右各一半
+-        playerWidth = maxWidth - rightWidth;
++      // 折叠屏方屏 / 近方形屏：左栏默认半屏，可用中间分割线拖动调整
 +      if (maxWidth >= 600 &&
 +          maxWidth / maxHeight >= 0.8 &&
 +          maxWidth / maxHeight <= 1.2) {
-+        rightWidth = maxWidth / 2;
-         playerWidth = maxWidth - rightWidth;
++        playerWidth = maxWidth * _splitRatio;
++        rightWidth = maxWidth - playerWidth;
 +      } else {
 +        playerWidth =
 +            clampDouble(maxHeight / maxWidth * 1.08, 0.5, 0.7) * maxWidth;

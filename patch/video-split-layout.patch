@@ -51,6 +51,36 @@ index 7cd47ed..3816c72 100644
        ),
      );
    }
+diff --git a/lib/pages/video/widgets/video_layout.dart b/lib/pages/video/widgets/video_layout.dart
+index e04d5c0..040fd9d 100644
+--- a/lib/pages/video/widgets/video_layout.dart
++++ b/lib/pages/video/widgets/video_layout.dart
+@@ -179,12 +179,20 @@ class _RenderVideoLayout extends RenderBox
+       playerHeight = maxHeight;
+       rightWidth = 0.0;
+     } else {
+-      playerWidth =
+-          clampDouble(maxHeight / maxWidth * 1.08, 0.5, 0.7) * maxWidth;
+-      rightWidth = maxWidth - playerWidth;
+-      if (maxWidth >= 720) {
+-        rightWidth = clampDouble(rightWidth, 360, 425);
++      // 折叠屏方屏 / 近方形屏：评论区占半屏，左右各一半
++      if (maxWidth >= 600 &&
++          maxWidth / maxHeight >= 0.8 &&
++          maxWidth / maxHeight <= 1.2) {
++        rightWidth = maxWidth / 2;
+         playerWidth = maxWidth - rightWidth;
++      } else {
++        playerWidth =
++            clampDouble(maxHeight / maxWidth * 1.08, 0.5, 0.7) * maxWidth;
++        rightWidth = maxWidth - playerWidth;
++        if (maxWidth >= 720) {
++          rightWidth = clampDouble(rightWidth, 360, 425);
++          playerWidth = maxWidth - rightWidth;
++        }
+       }
+       playerHeight = (playerWidth - padding.left) / Style.aspectRatio16x9;
+     }
 diff --git a/lib/pages/video/widgets/video_layout_constraints.dart b/lib/pages/video/widgets/video_layout_constraints.dart
 index f66065c..2f034e9 100644
 --- a/lib/pages/video/widgets/video_layout_constraints.dart

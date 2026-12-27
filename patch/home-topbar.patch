@@ -1,12 +1,23 @@
+diff --git a/lib/pages/home/view.dart b/lib/pages/home/view.dart
+index 70ffbc9..3d376e3 100644
 --- a/lib/pages/home/view.dart
 +++ b/lib/pages/home/view.dart
-@@ -76,7 +76,9 @@
+@@ -40,6 +40,8 @@ class _HomePageState extends CommonPageState<HomePage>
+   @override
+   Widget build(BuildContext context) {
+     super.build(context);
++    // 折叠/展开时按实际宽度刷新顶栏显示，避免沿用旧状态
++    final width = MediaQuery.sizeOf(context).width;
+     Widget tabBar;
+     if (_homeController.tabs.length > 1) {
+       tabBar = Padding(
+@@ -76,7 +78,9 @@ class _HomePageState extends CommonPageState<HomePage>
      }
      return Column(
        children: [
 -        if (!_mainController.useSideBar && MediaQuery.isPortraitOf(context))
 +        if (!_mainController.useSideBar &&
-+            _mainController.useBottomNav &&
++            width < 600 &&
 +            MediaQuery.isPortraitOf(context))
            customAppBar(),
          tabBar,

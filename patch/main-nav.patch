@@ -1,5 +1,5 @@
 diff --git a/lib/pages/main/view.dart b/lib/pages/main/view.dart
-index e489f34..57b593c 100644
+index e489f34..d090aed 100644
 --- a/lib/pages/main/view.dart
 +++ b/lib/pages/main/view.dart
 @@ -72,7 +72,10 @@ class _MainAppState extends PopScopeState<MainApp>
@@ -8,9 +8,8 @@ index e489f34..57b593c 100644
      if (!_mainController.useSideBar) {
 -      _mainController.isPortrait = MediaQuery.isPortraitOf(context);
 +      // 宽屏（折叠屏内屏、平板）即使竖着拿也走侧边栏，不用底部导航
++      final size = MediaQuery.sizeOf(context);
 +      _mainController.isPortrait =
-+          MediaQuery.isPortraitOf(context) &&
-+          MediaQuery.sizeOf(context).width < 600;
++          MediaQuery.isPortraitOf(context) && size.width < 600;
      }
    }
- 

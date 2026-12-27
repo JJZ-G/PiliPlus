@@ -1,5 +1,5 @@
 diff --git a/lib/pages/video/view.dart b/lib/pages/video/view.dart
-index 7cd47ed..d69c07a 100644
+index 7cd47ed..50c9b7c 100644
 --- a/lib/pages/video/view.dart
 +++ b/lib/pages/video/view.dart
 @@ -79,7 +79,7 @@ import 'package:PiliPlus/utils/storage.dart';
@@ -83,7 +83,7 @@ index 7cd47ed..d69c07a 100644
                  if (videoDetailController.showReply) videoReplyPanel(),
                  if (_shouldShowSeasonPanel) seasonPanel,
                ],
-@@ -1250,11 +1248,57 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
+@@ -1250,11 +1248,51 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
          ),
          padding: padding,
          isPortrait: isPortrait,
@@ -103,10 +103,10 @@ index 7cd47ed..d69c07a 100644
 +          ValueListenableBuilder<double>(
 +            valueListenable: _splitRatio,
 +            builder: (context, ratio, _) => Positioned(
-+              left: maxWidth * ratio - 8,
++              left: maxWidth * ratio - 14,
 +              top: 0,
 +              bottom: 0,
-+              width: 16,
++              width: 28,
 +              child: GestureDetector(
 +                behavior: HitTestBehavior.opaque,
 +                onHorizontalDragUpdate: (details) {
@@ -117,23 +117,17 @@ index 7cd47ed..d69c07a 100644
 +                      ).toDouble();
 +                },
 +                child: Center(
-+                  child: Stack(
-+                    alignment: Alignment.center,
-+                    children: [
-+                      Container(
-+                        width: 1.5,
-+                        height: double.infinity,
-+                        color: colorScheme.outlineVariant,
++                  child: Container(
++                    width: 4,
++                    height: 44,
++                    decoration: BoxDecoration(
++                      color: colorScheme.onSurface.withValues(
++                        alpha: colorScheme.brightness == Brightness.dark
++                            ? 0.28
++                            : 0.18,
 +                      ),
-+                      Container(
-+                        width: 4,
-+                        height: 44,
-+                        decoration: BoxDecoration(
-+                          color: colorScheme.outline,
-+                          borderRadius: BorderRadius.circular(2),
-+                        ),
-+                      ),
-+                    ],
++                      borderRadius: BorderRadius.circular(2),
++                    ),
 +                  ),
 +                ),
 +              ),
@@ -276,4 +270,3 @@ index f66065c..2f034e9 100644
 +
    // TODO(dom): refa
    return constraints.isPortrait ? .V : .HLH;
- 

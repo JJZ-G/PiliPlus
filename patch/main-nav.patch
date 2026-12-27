@@ -13,3 +13,4 @@ index e489f34..d090aed 100644
 +          MediaQuery.isPortraitOf(context) && size.width < 600;
      }
    }
+ 

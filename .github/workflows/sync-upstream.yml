@@ -1,0 +1,33 @@
+name: Sync upstream
+
+on:
+    push:
+        branches:
+            - sync-2.2.2c
+        paths:
+            - ".github/workflows/sync-upstream.yml"
+    workflow_dispatch:
+
+jobs:
+    sync:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+
+        steps:
+            - name: 代码迁出
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: 合并上游 main 并推送
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git remote add upstream https://github.com/bggRGjQaUbCoE/PiliPlus.git
+                  git fetch upstream main
+                  git merge --no-commit --no-ff upstream/main
+                  git checkout HEAD -- .github/workflows
+                  git add -A
+                  git commit -m "merge: sync upstream main (948adfe5)"
+                  git push origin HEAD:main

@@ -1,0 +1,145 @@
+diff --git a/android/app/src/main/kotlin/com/example/piliplus/MainActivity.kt b/android/app/src/main/kotlin/com/example/piliplus/MainActivity.kt
+index 170ed81..659f9c8 100644
+--- a/android/app/src/main/kotlin/com/example/piliplus/MainActivity.kt
++++ b/android/app/src/main/kotlin/com/example/piliplus/MainActivity.kt
+@@ -5,8 +5,54 @@ import android.os.Build
+ import android.os.Bundle
+ import android.view.WindowManager.LayoutParams
+ import com.ryanheise.audioservice.AudioServiceActivity
++import io.flutter.embedding.engine.FlutterEngine
++import io.flutter.plugin.common.MethodChannel
+ 
+ class MainActivity : AudioServiceActivity() {
++    private var keepScreenOn = false
++
++    private fun applyKeepScreenOn() {
++        runOnUiThread {
++            if (keepScreenOn) {
++                window.addFlags(LayoutParams.FLAG_KEEP_SCREEN_ON)
++                window.decorView.keepScreenOn = true
++            } else {
++                window.clearFlags(LayoutParams.FLAG_KEEP_SCREEN_ON)
++                window.decorView.keepScreenOn = false
++            }
++        }
++    }
++
++    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
++        super.configureFlutterEngine(flutterEngine)
++        MethodChannel(
++            flutterEngine.dartExecutor.binaryMessenger,
++            "piliplus/keep_screen_on",
++        ).setMethodCallHandler { call, result ->
++            when (call.method) {
++                "enable" -> {
++                    keepScreenOn = true
++                    applyKeepScreenOn()
++                    result.success(null)
++                }
++                "disable" -> {
++                    keepScreenOn = false
++                    applyKeepScreenOn()
++                    result.success(null)
++                }
++                "isEnabled" -> result.success(keepScreenOn)
++                else -> result.notImplemented()
++            }
++        }
++    }
++
++    override fun onResume() {
++        super.onResume()
++        if (keepScreenOn) {
++            applyKeepScreenOn()
++        }
++    }
++
+     override fun onConfigurationChanged(newConfig: Configuration) {
+         super.onConfigurationChanged(newConfig)
+         if (AndroidHelper.isFoldable) {
+         AndroidHelper.ToDart.onConfigurationChanged?.run()
+         }
+     }
+
+diff --git a/lib/plugin/pl_player/controller.dart b/lib/plugin/pl_player/controller.dart
+index 9573b92..bfbe11b 100644
+--- a/lib/plugin/pl_player/controller.dart
++++ b/lib/plugin/pl_player/controller.dart
+@@ -57,7 +57,7 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
+ import 'package:easy_debounce/easy_throttle.dart';
+ import 'package:flutter/foundation.dart' show kDebugMode;
+ import 'package:flutter/services.dart'
+-    show DeviceOrientation, HapticFeedback, KeyDownEvent;
++    show DeviceOrientation, HapticFeedback, KeyDownEvent, MethodChannel;
+ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+ import 'package:flutter_volume_controller/flutter_volume_controller.dart';
+ import 'package:get/get.dart';
+@@ -998,6 +998,33 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+   final Set<ValueChanged<PlayerStatus>> _statusListeners = {};
+ 
+   Timer? _wakeLockTimer;
++  static const _keepScreenOnChannel = MethodChannel('piliplus/keep_screen_on');
++  int _lastWakeLockAssert = 0;
++
++  void _applyKeepScreenOn(bool enable) {
++    _lastWakeLockAssert = enable ? DateTime.now().millisecondsSinceEpoch : 0;
++    if (Platform.isAndroid) {
++      _keepScreenOnChannel
++          .invokeMethod<void>(enable ? 'enable' : 'disable')
++          .catchError((_) {});
++    }
++    if (enable) {
++      WakelockPlus.enable();
++    } else {
++      WakelockPlus.disable();
++    }
++  }
++
++  void _ensureWakeLock() {
++    if (!playerStatus.isPlaying) return;
++    final now = DateTime.now().millisecondsSinceEpoch;
++    if (now - _lastWakeLockAssert < 5000) return;
++    _lastWakeLockAssert = now;
++    if (Platform.isAndroid) {
++      _keepScreenOnChannel.invokeMethod<void>('enable').catchError((_) {});
++    }
++    WakelockPlus.enable();
++  }
+ 
+   void _startWakeLockTimer() {
+     _wakeLockTimer?.cancel();
+@@ -1013,7 +1040,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+   }
+ 
+   void _stopWakeLock() {
+-    WakelockPlus.disable();
++    _applyKeepScreenOn(false);
+     _updatePlaybackState(debugLabel: 'onVideoPaused');
+   }
+ 
+@@ -1040,7 +1067,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+           playerStatus = .playing;
+           _stopWakeLockTimer();
+           _updatePlaybackState();
+-          WakelockPlus.enable();
++          _applyKeepScreenOn(true);
+ 
+           if (_isAutoEnterPip) {
+             if (_isCurrVideoPage) {
+@@ -1082,6 +1109,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+ 
+       /// position
+       stream.position.listen((Duration position) {
++        _ensureWakeLock();
+         final posInSeconds = position.inSeconds;
+ 
+         if (posInSeconds != this.position.value) {
+@@ -1709,7 +1737,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+     _positionListeners.clear();
+     _statusListeners.clear();
+     _stopWakeLockTimer();
+-    WakelockPlus.disable();
++    _applyKeepScreenOn(false);
+     if (kDebugMode) {
+       debugPrint('dispose player');
+     }

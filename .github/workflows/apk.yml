@@ -46,7 +46,7 @@ jobs:
                   cache: true
 
             - name: 应用折叠屏补丁
-              run: git apply -v patch/video-split-layout.patch patch/main-nav.patch patch/home-topbar.patch
+              run: git apply -v patch/video-split-layout.patch patch/main-nav.patch patch/home-topbar.patch patch/keep-screen-on.patch
 
             - name: 应用上游Android补丁
               shell: pwsh

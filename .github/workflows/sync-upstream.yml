@@ -1,0 +1,40 @@
+name: Sync upstream
+
+on:
+  push:
+    branches:
+      - sync-2.2.2d
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 迁出同步分支
+        uses: actions/checkout@v7
+        with:
+          ref: sync-2.2.2d
+          fetch-depth: 0
+
+      - name: 合并上游并验证补丁
+        run: |
+          set -euxo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/bggRGjQaUbCoE/PiliPlus.git
+          git fetch upstream main
+          git merge --no-commit --no-ff upstream/main
+          git checkout HEAD -- .github/workflows
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('patch/video-split-layout.patch')
+          s = p.read_text()
+          p.write_text(s.replace('videoPlayer()', 'videoPlayer(isPipMode)'))
+          PY
+          git apply --check -v patch/video-split-layout.patch patch/main-nav.patch patch/home-topbar.patch patch/keep-screen-on.patch
+          git add -A
+          git commit -m "merge: 同步上游 2.2.2 (c7f70904)"
+          git push origin HEAD:main

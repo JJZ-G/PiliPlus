@@ -1,5 +1,5 @@
 name: Build Android APK
-# upstream synced: 948adfe5 (2.2.2-pre3)
+# upstream synced: c7f70904 (2.2.2)
 
 on:
     push:

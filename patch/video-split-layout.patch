@@ -52,7 +52,7 @@ index 191649fe..d6178f77 100644
 -        return VideoLayout(
 -          layoutType: layoutType,
 -          appBar: removeAppBar(isFullScreen) ? null : appBar,
--          player: videoPlayer(),
+-          player: videoPlayer(isPipMode),
 -          body: MiniScaffold(
 -            key: videoDetailController.childKey,
 -            body: ScaffoldLayout(
@@ -109,7 +109,7 @@ index 191649fe..d6178f77 100644
 +      final layout = VideoLayout(
 +        layoutType: layoutType,
 +        appBar: removeAppBar(isFull) ? null : appBar,
-+        player: videoPlayer(),
++        player: videoPlayer(isPipMode),
 +        body: MiniScaffold(
 +          key: videoDetailController.childKey,
 +          body: ScaffoldLayout(
